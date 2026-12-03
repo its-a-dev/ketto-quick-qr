@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ketto Quick QR</title>
+<meta name="theme-color" content="#01bfbd">
+<style>
+  :root { --ink:#1d2433; --muted:#5f6b7a; --line:#dfe4ea; --brand:#01bfbd; --brand-ink:#00706f; --bg:#f6f8fa; --card:#fff; --ok:#1b5e20; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 460px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display:flex; justify-content:space-between; align-items:center; }
+  label { display:block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input { width:100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background:#fff; color: var(--ink); }
+  input:focus { outline: 2px solid var(--brand); border-color: transparent; }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  .check { display:flex; gap:10px; align-items:flex-start; margin-top: 12px; font-size: 14px; color: var(--ink); }
+  .check input { width:auto; margin-top:3px; }
+  button, .btn { display:block; width:100%; margin-top: 14px; font: 600 16px system-ui,sans-serif; padding: 14px; border: 0; border-radius: 12px; background: var(--brand); color:#fff; text-align:center; text-decoration:none; cursor:pointer; }
+  button.ghost { background: transparent; color: var(--brand-ink); border: 1px solid var(--line); }
+  .linkbtn { background:none; border:0; padding:0; margin:0; width:auto; color: var(--brand-ink); font-size: 13px; font-weight:600; }
+  .bm { display:inline-block; padding: 12px 16px; border-radius: 999px; background:#fff4cc; border:1px dashed #c9a400; color:#5a4800; font-weight:700; text-decoration:none; }
+  ol { padding-left: 20px; margin: 8px 0 0; font-size: 14px; }
+  ol li { margin: 6px 0; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  .saved { color: var(--ok); font-size: 13px; font-weight: 600; }
+  .hidden { display:none; }
+  .err { color:#b3261e; font-size: 13px; margin-top: 8px; }
+  details summary { cursor:pointer; font-size: 14px; font-weight:600; color: var(--brand-ink); }
+  code { background:#eef1f4; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ketto Quick QR</h1>
+  <p class="sub">Paste a Ketto fundraiser link and an amount. Ketto opens with your details filled in, tip set to ₹0, and your name hidden.</p>
+
+  <section class="card" id="go">
+    <h2>Contribute</h2>
+    <label for="url">Ketto fundraiser link</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://www.ketto.org/fundraiser/…" autocomplete="off">
+    <label for="amt">Amount (₹)</label>
+    <input id="amt" type="number" inputmode="numeric" min="1" step="1" placeholder="500">
+    <button id="open">Open on Ketto</button>
+    <div id="goErr" class="err hidden"></div>
+    <p class="note">Then tap your <b>Quick QR</b> bookmark on the Ketto page. The UPI QR appears there.</p>
+  </section>
+
+  <section class="card" id="me">
+    <h2><span>Your details <span class="note">(set once)</span></span> <span id="savedTag" class="saved hidden">Saved ✓</span></h2>
+    <div id="meForm">
+      <label for="name">Name</label>
+      <input id="name" autocomplete="name">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email">
+      <label for="mobile">Mobile (10 digits)</label>
+      <input id="mobile" type="tel" inputmode="numeric" autocomplete="tel-national">
+      <label for="address">Address</label>
+      <input id="address" autocomplete="street-address">
+      <div class="row">
+        <div><label for="pincode">Pincode</label><input id="pincode" inputmode="numeric" autocomplete="postal-code"></div>
+      </div>
+      <label class="check"><input id="auto" type="checkbox" checked> Go straight to the QR (press "Proceed" for me)</label>
+      <button id="save">Save and make my bookmark</button>
+      <p class="note">Stored only on this phone and inside your bookmark. Nothing is sent anywhere. Contributions are always marked anonymous and tip is always ₹0.</p>
+    </div>
+    <div id="meSummary" class="hidden">
+      <p id="who" style="margin:0 0 4px"></p>
+      <button class="linkbtn" id="edit">Edit details</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="bmCard">
+    <h2>Your Quick QR bookmark</h2>
+    <p style="margin:0 0 10px"><a class="bm" id="bm" href="#">⚡ Quick QR</a></p>
+    <details open>
+      <summary>Add it on a phone</summary>
+      <ol>
+        <li>Tap <b>Copy bookmark code</b> below.</li>
+        <li>Bookmark this page (Chrome: ⋮ → ☆, Safari: Share → Add Bookmark).</li>
+        <li>Edit that bookmark: name it <code>Quick QR</code> and replace its address with the copied code.</li>
+        <li>On a Ketto page, type <code>Quick QR</code> in the address bar and tap the bookmark (Chrome), or open it from Bookmarks (Safari).</li>
+      </ol>
+    </details>
+    <details>
+      <summary>Add it on a computer</summary>
+      <ol><li>Drag the yellow <b>⚡ Quick QR</b> button to your bookmarks bar.</li></ol>
+    </details>
+    <button class="ghost" id="copy">Copy bookmark code</button>
+    <p class="note">Details changed? Save again and replace the bookmark.</p>
+  </section>
+
+  <p class="note">If Ketto asks for a PAN (larger amounts), the bookmark stops and lets you type it yourself. The QR is created by Ketto for each contribution, so it can only appear on Ketto's page.</p>
+</main>
+
+<script>
+const FILL = "(async t=>{const e=t=>new Promise(e=>setTimeout(e,t)),n=t=>t&&null!==t.offsetParent,o=t=>[...document.querySelectorAll(t)].filter(n),r=(t,e)=>{let n=document.getElementById(\"kqqr-toast\");n||(n=document.createElement(\"div\"),n.id=\"kqqr-toast\",n.style.cssText=\"position:fixed;left:12px;right:12px;top:12px;z-index:2147483647;padding:12px 14px;border-radius:12px;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)\",document.body.appendChild(n)),n.style.background=e?\"#b3261e\":\"#1b5e20\",n.style.color=\"#fff\",n.textContent=\"Quick QR: \"+t},i=async(t,n=1e4)=>{const o=Date.now()+n;for(;Date.now()<o;){const n=t();if(n)return n;await e(150)}return null},c=(t,e)=>{if(!t)return!1;const n=Object.getPrototypeOf(t),o=Object.getOwnPropertyDescriptor(n,\"value\").set;return t.focus(),o.call(t,String(e)),t.dispatchEvent(new Event(\"input\",{bubbles:!0})),t.dispatchEvent(new Event(\"change\",{bubbles:!0})),t.dispatchEvent(new Event(\"blur\",{bubbles:!0})),!0},a=t=>o(\"input[data-placeholder]\").find(e=>e.dataset.placeholder.trim().toLowerCase()===t),s=t=>o(\"button\").find(e=>t.test(e.innerText.replace(/\\s+/g,\" \")));if(!/ketto\\.org$/.test(location.hostname))return void r(\"open a Ketto fundraiser page first, then tap this bookmark.\",!0);const l=(location.hash.match(/kqqr=(\\d+)/)||[])[1],u=Math.round(Number(t.amt||l||prompt(\"Amount in \u20b9?\",\"500\")));if(!(u>0))return r(\"no amount given.\",!0);if(r(\"filling the form\u2026\"),!s(/^Other Amount$/)){const t=s(/Contribute Now/i);t&&t.click()}const d=await i(()=>s(/^Other Amount$/));if(!d)return r(\"could not open the contribution form.\",!0);d.click();const m=await i(()=>o('input[formcontrolname=\"amount\"]')[0]);if(!m)return r(\"amount box not found.\",!0);c(m,u),await e(400);const p=o(\"mat-select\").find(t=>/%|Other|INR/.test(t.textContent));if(p){p.click();const t=await i(()=>o(\"mat-option\").find(t=>\"Other\"===t.textContent.trim()));t&&t.click(),await e(300);const n=await i(()=>{const t=o(\"mat-form-field\").find(t=>/Tip Amount/i.test(t.parentElement.textContent)&&t.querySelector('input[type=\"number\"]'));return t&&t.querySelector('input[type=\"number\"]')},4e3);n&&c(n,0),await e(400)}c(a(\"name\"),t.name),c(a(\"email id\"),t.email),c((t=>{for(const e of o(\"mat-form-field\")){const n=e.querySelector(\"label, mat-label\");if(n&&t.test(n.textContent))return e.querySelector(\"input\")}return null})(/Mobile/i),t.mobile),c(a(\"address\"),t.address),c(a(\"pincode\"),t.pincode);const f=o(\"mat-checkbox\").find(t=>/anonymous/i.test(t.textContent));f&&!f.querySelector(\"input\").checked&&f.querySelector(\"label\").click();const b=o(\"mat-radio-button\").find(t=>/Indian citizen/i.test(t.textContent));b&&!b.querySelector(\"input\").checked&&b.querySelector(\"label\").click(),await e(500);const h=f&&f.querySelector(\"input\").checked,y=(document.body.innerText.match(/Total Amount:\\s*INR\\s*([\\d,]+)/i)||[])[1],k=y?Number(y.replace(/,/g,\"\")):NaN,w=a(\"pancard\"),x=s(/Proceed To Contribute/i);h?k!==u?r(\"total shows INR \"+y+\", not \"+u+\". Check the tip.\",!0):w&&!w.value?(w.scrollIntoView({block:\"center\"}),r(\"Ketto needs a PAN for this amount. Type it, then press Proceed.\",!0)):x?t.auto?(r(\"\u20b9\"+u+\", tip \u20b90, anonymous. Opening the QR\u2026\"),x.click()):(x.scrollIntoView({block:\"center\"}),r(\"\u20b9\"+u+\", tip \u20b90, anonymous. Press Proceed.\")):r(\"Proceed button not found.\",!0):r('could not tick \"anonymous\". Please tick it yourself.',!0)})(window.__KQQR||{});";
+const KEY = 'kqqr.details.v1';
+const FIELDS = ['name', 'email', 'mobile', 'address', 'pincode'];
+const $ = (id) => document.getElementById(id);
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+}
+function store(d) {
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+}
+function bookmarklet(d) {
+  return 'javascript:' + encodeURIComponent('window.__KQQR=' + JSON.stringify(d) + ';' + FILL + 'void 0');
+}
+function render() {
+  const d = load();
+  if (!d) { $('meForm').classList.remove('hidden'); $('meSummary').classList.add('hidden'); $('bmCard').classList.add('hidden'); return; }
+  FIELDS.forEach((f) => { $(f).value = d[f] || ''; });
+  $('auto').checked = d.auto !== false;
+  $('meForm').classList.add('hidden');
+  $('meSummary').classList.remove('hidden');
+  $('savedTag').classList.remove('hidden');
+  $('who').textContent = d.name + ' · ' + d.mobile.replace(/^(\d{2})\d+(\d{2})$/, '$1••••••$2');
+  $('bm').href = bookmarklet(d);
+  $('bmCard').classList.remove('hidden');
+}
+
+$('save').onclick = () => {
+  const d = {};
+  FIELDS.forEach((f) => { d[f] = $(f).value.trim(); });
+  d.mobile = d.mobile.replace(/\D/g, '').slice(-10);
+  d.auto = $('auto').checked;
+  const missing = FIELDS.filter((f) => !d[f]);
+  if (missing.length) { alert('Please fill: ' + missing.join(', ')); return; }
+  store(d);
+  render();
+  $('bmCard').scrollIntoView({ behavior: 'smooth' });
+};
+$('edit').onclick = () => {
+  $('meForm').classList.remove('hidden');
+  $('meSummary').classList.add('hidden');
+  $('savedTag').classList.add('hidden');
+};
+$('bm').onclick = (e) => { e.preventDefault(); alert('Add this as a bookmark, then tap it on a Ketto page.'); };
+$('copy').onclick = async () => {
+  const code = $('bm').href;
+  try { await navigator.clipboard.writeText(code); $('copy').textContent = 'Copied ✓'; }
+  catch (e) { prompt('Copy this:', code); }
+  setTimeout(() => { $('copy').textContent = 'Copy bookmark code'; }, 2000);
+};
+
+$('open').onclick = () => {
+  const err = $('goErr');
+  err.classList.add('hidden');
+  let u;
+  try { u = new URL($('url').value.trim()); } catch (e) {}
+  const amt = Math.round(Number($('amt').value));
+  if (!u || !/(^|\.)ketto\.org$/.test(u.hostname)) { err.textContent = 'Paste a ketto.org fundraiser link.'; err.classList.remove('hidden'); return; }
+  if (!(amt > 0)) { err.textContent = 'Enter an amount.'; err.classList.remove('hidden'); return; }
+  try { localStorage.setItem('kqqr.lastUrl', u.href); } catch (e) {}
+  u.search = '';
+  u.hash = 'kqqr=' + amt;
+  window.open(u.href, '_blank');
+};
+try { $('url').value = localStorage.getItem('kqqr.lastUrl') || ''; } catch (e) {}
+render();
+</script>
+</body>
+</html>
